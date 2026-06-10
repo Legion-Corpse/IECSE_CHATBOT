@@ -1,0 +1,95 @@
+[
+    {
+        "file": "cs_dept_info.pdf",
+        "doc_id": "cs_dept_intro",
+        "title": "CS Department Introduction",
+        "description": "Official introduction and overview of the School of CS&E, MIT Manipal. History, programs, faculty, facilities.",
+        "keywords": [
+            "cs dept",
+            "cse",
+            "computer science department",
+            "overview",
+            "about cse",
+            "introduction",
+            "mit manipal cse"
+        ],
+        "category": "Department Info",
+        "drive_link": "https://drive.google.com/file/d/1ENAETQokzcqG-JgwZlTy_JOcskFRT_z2/view"
+    },
+    {
+        "file": "grading_scale.pdf",
+        "doc_id": "grading_scale",
+        "title": "Academic Grading Reference",
+        "description": "Official MIT Manipal grading scale (letter grades and points), shown as a figure.",
+        "keywords": [
+            "grading scale",
+            "grade points",
+            "grading",
+            "marks",
+            "cgpa"
+        ],
+        "category": "Academics"
+    },
+    {
+        "file": "fee_structure.pdf",
+        "doc_id": "fee_structure",
+        "title": "CSE Fee Structure 2026",
+        "description": "Annual tuition, hostel and total fees for B.Tech, M.Tech and Ph.D programs at the School of CSE, MIT Manipal, shown as a table.",
+        "keywords": [
+            "fee structure",
+            "tuition",
+            "fees",
+            "hostel",
+            "btech mtech phd fees"
+        ],
+        "category": "Academics"
+    },
+    {
+        "file": "faculty_directory.pdf",
+        "doc_id": "faculty_directory",
+        "title": "CSE Faculty Directory",
+        "description": "Directory of School of CSE faculty at MIT Manipal — name, designation, email and cabin for each member.",
+        "keywords": [
+            "faculty",
+            "faculty directory",
+            "professors",
+            "email",
+            "cabin",
+            "contact"
+        ],
+        "category": "Faculty"
+    },
+    {
+        "file": "course_list.csv",
+        "doc_id": "course_list",
+        "title": "CSE Course List",
+        "description": "List of CSE courses with course codes and credits.",
+        "keywords": [
+            "courses",
+            "course list",
+            "course codes",
+            "credits",
+            "subjects"
+        ],
+        "category": "Academics"
+    },
+    {
+        "doc_id": "attendance_condonation_form",
+        "title": "Attendance Condonation Form",
+        "description": "Official form to apply for attendance condonation if your attendance falls below the required 75% threshold. Must be submitted to the department office with supporting documents.",
+        "keywords": [
+            "attendance condonation",
+            "condonation form",
+            "attendance form",
+            "attendance shortage",
+            "low attendance",
+            "attendance below 75",
+            "attendance application",
+            "attendance request",
+            "attendance shortage form",
+            "attendance waiver"
+        ],
+        "category": "Forms",
+        "drive_link": "https://drive.google.com/file/d/1fTKaLj5XxpT1Hcoo93858xEWJ7DG6B-I/view?usp=sharing"
+    }
+]

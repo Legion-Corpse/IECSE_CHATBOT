@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+rag_data/
+.env
+
+# ignore all markdown except README files
+*.md
+!README.md
+!**/README.md

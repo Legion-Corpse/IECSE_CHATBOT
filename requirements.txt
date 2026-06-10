@@ -1,0 +1,40 @@
+# IECSE Chatbot — RAG library core deps (all free / open-source).
+# Default embedding backend is ONNX (no torch at runtime). Pinned from the dev
+# venv (Python 3.12). Install:  python -m pip install -r requirements.txt
+# Optional/heavy extras (sentence-transformers + torch) are listed at the bottom.
+
+# --- vector store ---
+chromadb==1.5.9
+
+# --- embeddings (local MiniLM via chromadb's bundled ONNX, no torch) ---
+onnxruntime==1.26.0
+huggingface-hub
+numpy==2.4.6
+
+# --- chunking ---
+# (none — self-contained splitter in rag/ingest/chunker.py, avoids torch)
+
+# --- ingest: unstructured (PDF text + images) ---
+pypdf==6.13.0
+PyMuPDF==1.27.2.3        # image extraction (AGPL-licensed)
+
+# --- ingest: structured (docx / csv / xlsx / PDF tables) ---
+python-docx==1.2.0
+pdfplumber==0.11.9
+openpyxl==3.1.5
+
+# --- generation (free-tier fallback chain) ---
+google-genai==2.8.0
+groq==1.4.0
+
+# --- misc ---
+python-dotenv==1.2.2
+PyYAML==6.0.3
+
+# --- OPTIONAL (pulls torch ~2GB). NOT needed by default. Required only for:
+#   * cross-encoder reranking  -> RAG_USE_RERANK=1
+#   * sentence-transformers embedding backend -> RAG_EMBED_BACKEND=st (then reindex)
+# sentence-transformers==5.5.1
+
+# --- dev-only: generates the table/faculty PDF test fixtures (not used at runtime).
+# reportlab

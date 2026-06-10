@@ -1,0 +1,17 @@
+# RAG system deps (dev).
+sentence-transformers   # optional; ONNX MiniLM fallback works without it (no torch)
+chromadb
+pypdf
+langchain-text-splitters
+numpy
+pyyaml
+python-dotenv
+pymupdf                 # multimodal: extract images from PDFs (AGPL — flag for closed-source)
+pillow                  # image handling / fixture generation
+
+# --- generation (free tiers); without these, extractive fallback is used ---
+google-genai            # current Google SDK (google-generativeai also supported as fallback)
+groq                    # fallback provider (real free tier: 30 rpm / 1000 per day)
+
+# --- pgvector backend (prod only; install when RAG_STORE_BACKEND=pgvector) ---
+# psycopg[binary]

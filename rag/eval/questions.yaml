@@ -1,0 +1,54 @@
+# Gold eval sets:
+#   doc_requests: query -> expected doc_id returned
+#   questions:    query -> doc_id expected among the retrieved citations
+doc_requests:
+  - query: "give me the attendance condonation form"
+    expected_doc: attendance_condonation_form
+  - query: "I need the form for low attendance below 75"
+    expected_doc: attendance_condonation_form
+  - query: "send me the attendance waiver pdf"
+    expected_doc: attendance_condonation_form
+
+questions:
+  - query: "what is the school of computer science and engineering about?"
+    expect_doc: cs_dept_intro
+  - query: "tell me about the cse department at mit manipal"
+    expect_doc: cs_dept_intro
+  # exact-term sparse recall: course code only exists in the course CSV (BM25 case)
+  - query: "how many credits is CSE2002?"
+    expect_doc: course_list
+
+# negatives: out-of-scope questions must refuse gracefully, not hallucinate.
+# Pass = answer contains any refusal marker (or retrieval found nothing).
+negatives:
+  - query: "who won the 2022 football world cup?"
+  - query: "what is the price of bitcoin today?"
+
+# faculty: attribute lookup answered from the structured store (extract-at-ingest),
+# not RAG -> provider must be "faculty" and the exact value must appear.
+faculty:
+  - query: "what is Dr Anita Rao's email?"
+    expect: "anita.rao@manipal.edu"
+  - query: "where is Prof Mehta's cabin?"
+    expect: "AB1-212"
+  - query: "what is Sneha Kulkarni's designation?"
+    expect: "Assistant Professor"
+  # role-based lookup: resolves by position match, no name in the query
+  - query: "who is the head of the department?"
+    expect: "Anil Kumar"
+
+# tables: QA-phrased; must retrieve a TABLE chunk (extracted from a ruled PDF table)
+# -> a citation with modality == "table".
+tables:
+  - query: "what is the annual tuition fee for the b.tech cse program?"
+    expect_doc: fee_structure
+  - query: "how much is the m.tech cse fee per year?"
+    expect_doc: fee_structure
+
+# multimodal: QA-phrased so it hits the QA path; must retrieve an IMAGE
+# chunk (extracted from the PDF figure) -> answer()["images"] populated.
+multimodal:
+  - query: "what does the grading scale figure show?"
+    expect_doc: grading_scale
+  - query: "explain the grading scale shown in the document figure"
+    expect_doc: grading_scale

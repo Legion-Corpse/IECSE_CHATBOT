@@ -1,0 +1,18 @@
+# Memory follow-up eval.
+# Each conversation: turns run in order; the LAST turn is the assertion.
+# `expect_keywords` = case-insensitive substrings, ANY of which must appear in
+# the final answer. The follow-up is phrased so it's only answerable using
+# history (pronouns/references with no standalone meaning).
+conversations:
+  - name: program_followup
+    turns:
+      - "What programs does the CS department offer?"
+      - "Which of those is the postgraduate one?"   # "those" -> needs prior turn
+    expect_keywords: ["m.tech", "mtech", "ph.d", "phd", "postgraduate", "master"]
+  # "her" must resolve to Dr Anita Rao via condensation, then route to the
+  # faculty store and return her exact email.
+  - name: faculty_pronoun_followup
+    turns:
+      - "Tell me about Dr Anita Rao"
+      - "what is her email?"
+    expect_keywords: ["anita.rao@manipal.edu"]
