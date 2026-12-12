@@ -1,18 +1,18 @@
 # IECSE Chatbot
 
-An AI assistant for the **School of Computer Science & Engineering, MIT Manipal**. Students and faculty ask questions in natural language and get answers grounded in department documents — course info, grading policy, fee structure, faculty directory, forms and notices — with the source cited or the original file returned.
+A retrieval-augmented generation (RAG) library that answers questions about the documents of a university computer science department, written in Python.
 
-This repository contains the **RAG (retrieval-augmented generation) system**: ingestion, retrieval, and answer generation, exposed as a small Python library. Backend API, web frontend, authentication, and deployment are separate components that consume this library.
+I built it for the School of Computer Science and Engineering at MIT Manipal, where students and faculty ask the same things again and again: where a form is, what the grading scale says, who the head of department is, what a course code is worth. The answers sit in PDFs, Word files and spreadsheets, so I wanted an assistant that sends the actual file when someone asks for a form, looks up facts such as an email address exactly instead of generating them, and only calls a language model for open questions. This repository holds only that RAG core (ingestion, retrieval and answer generation). It has no web API, frontend, accounts or hosting, and the documents in `samples/` are sample data for local testing.
 
 ## What it does
 
-- **Document retrieval** — "send me the attendance condonation form" returns the actual file or a link, no LLM call needed.
-- **Faculty lookup** — "what is Dr Anita Rao's email?" or "who is the HOD?" answers from a structured faculty store built once at ingest, not re-derived per query.
-- **Question answering** — general questions are answered from department documents with cited sources (file + page).
-- **Conversational follow-ups** — "what is *her* email?" after discussing a professor resolves the reference and routes correctly.
-- **Multimodal & structured documents** — PDF figures are captioned and retrievable; tables (fee structures, course lists, timetables) are extracted and indexed as structured data, not lossy text.
-- **Hybrid retrieval** — dense vector search (semantic) combined with BM25 (exact terms — course codes, names) via reciprocal rank fusion.
-- **Graceful degradation** — if no LLM provider is reachable, the system still returns the most relevant passages instead of failing.
+The library routes each query to one of three paths with a rule-based intent classifier:
+
+- Document request: "send me the attendance condonation form" returns the file or link from a catalogue, without calling an LLM.
+- Faculty lookup: "what is Dr Anita Rao's email?" or "who is the HOD?" is answered from a structured faculty store that is built once at ingest. If it finds nothing, the query falls through to question answering.
+- Question answering: hybrid retrieval over chunked documents, then generation with source citations (file and page).
+
+It also keeps conversation memory with rolling summaries, so a follow-up such as "what is her email?" is rewritten into a standalone question before routing. A semantic answer cache sits in front of retrieval. Tables in PDFs are extracted at ingest, and PDF images are captioned so they can be retrieved. If no LLM provider is reachable, it returns the most relevant passages, and if retrieval is below the relevance threshold it says it could not find the answer instead of guessing.
 
 ## Architecture
 
@@ -35,59 +35,63 @@ flowchart TD
     G --> X[Extractive fallback]
 ```
 
-Documents are ingested once: each file becomes both a **returnable** record (catalog entry + searchable card for "give me the X form" requests) and **answerable** content (chunked, embedded, and indexed for QA). Faculty facts, tables, and image captions are extracted at ingest time into structured stores so query-time lookups are exact and cheap.
+Each document is ingested once and becomes two things: a returnable record (a catalogue entry plus a searchable card) and answerable content (chunked, embedded and indexed). Faculty facts, tables and image captions are extracted at ingest, so query-time lookups are exact and cheap.
+
+Retrieval combines dense search with a BM25 implementation I wrote in `rag/retrieve/bm25.py`, fused with reciprocal rank fusion (`rag/retrieve/hybrid.py`). Dense search finds paraphrases and BM25 finds exact terms such as course codes.
 
 ## Tech stack
 
-| Layer | Choice |
-| --- | --- |
-| Embeddings | MiniLM (384-dim), local ONNX runtime — no GPU, no torch |
-| Vector store | Chroma (local) / pgvector on Postgres (production) |
-| Sparse retrieval | BM25 (Okapi, pure Python) fused with dense via RRF |
-| Generation | Free-tier provider chain — Gemini → Groq → Ollama → extractive fallback |
-| Document parsing | PDF (pypdf, pdfplumber, PyMuPDF), DOCX, CSV, XLSX |
-| Faculty/structured extraction | Deterministic table parsing + gated LLM extraction |
-
-The system runs entirely on free-tier and open-source components. Embedding and chunking are torch-free by default; the only opt-in heavy dependency is an optional cross-encoder reranker.
-
-## Project layout
-
-```
-rag/                  # the RAG library
-  ingest/             # loaders (PDF/DOCX/CSV/XLSX), chunking, embeddings, captioning
-  store/              # vector store interface (Chroma dev, pgvector production)
-  retrieve/           # intent routing, hybrid search, rerank, generation, caching
-  faculty/            # structured faculty store, extraction, lookup
-  memory/             # conversation history and rolling summaries
-  eval/               # evaluation fixtures and harness
-scripts/              # ingest.py (ingest any files/folder), chat.py (CLI demo)
-samples/              # sample department documents used for local testing
-rag_data/             # generated index and stores (not checked in)
-```
+Python 3.12, Chroma (or pgvector on Postgres) as the vector store, MiniLM 384-dimension embeddings through ONNX Runtime (no torch in the default install), and pypdf, pdfplumber, PyMuPDF, python-docx and openpyxl for parsing. Generation goes through a provider chain of Gemini (`gemini-2.0-flash`), Groq (`llama-3.3-70b-versatile`) and Ollama (`llama3.2`), followed by the extractive fallback. A cross-encoder reranker is available but off by default, and it needs sentence-transformers and torch.
 
 ## Getting started
 
 ```bash
 python -m venv .venv
-.venv\Scripts\activate          # Windows
+source .venv/bin/activate        # on Windows: .venv\Scripts\activate
 python -m pip install -r requirements.txt
 
 python scripts/ingest.py samples/   # ingest the sample documents
 python scripts/chat.py              # interactive CLI chat
 ```
 
-To index your own documents, point the ingest script at any file or folder (PDF, DOCX, CSV, XLSX, TXT/MD). An optional `manifest.json` in the folder supplies per-file titles, keywords, and links:
+Copy `.env.example` to `.env` and set `GEMINI_API_KEY` or `GROQ_API_KEY` to get generated answers. Without a key (and without a local Ollama model) the question path returns extractive answers made of the best-matching passages. Document and faculty lookups work without any key. All behaviour, including thresholds, the provider order (`RAG_LLM_ORDER`) and the store backend (`RAG_STORE_BACKEND`), is set through environment variables read in `rag/config.py`.
+
+To index your own files, pass a file or folder (PDF, DOCX, CSV, XLSX, TXT, MD) to the ingest script. An optional `manifest.json` in the folder supplies per-file titles, keywords and links:
 
 ```bash
-python scripts/ingest.py path\to\dept_docs
+python scripts/ingest.py path/to/dept_docs
 ```
 
-See `rag/README.md` for the library's public API, configuration, and integration details.
+The public API (`ingest`, `answer`, `answer_stream`, `get_document_file`) is described in [rag/README.md](rag/README.md).
 
-## Configuration
+## Project structure
 
-All behavior is controlled via environment variables loaded from a `.env` file (see `.env.example`). Nothing is hardcoded — embedding backend, retrieval thresholds, ingestion toggles, and the generation provider chain are all configurable. API keys are never stored in source.
+```
+rag/
+  ingest/     loaders, chunking, embeddings, image captioning
+  store/      vector store interface (Chroma, pgvector)
+  retrieve/   intent routing, hybrid search, rerank, answer generation, cache
+  faculty/    structured faculty store, extraction, lookup
+  memory/     conversation history and rolling summaries
+  eval/       gold questions, conversations and the eval harness
+scripts/      ingest.py and chat.py
+samples/      sample department documents for local testing
+```
 
-## Scope
+## Evaluation
 
-This repository owns ingestion, retrieval, and answer generation as a standalone Python library. It does not include a web API, frontend, user accounts, or hosting — those are built separately and consume this library through its public functions (`ingest`, `answer`, `get_document_file`).
+There is an evaluation harness, and I have not recorded a pass rate in this repository. It reads `rag/eval/questions.yaml`, which holds 16 gold queries covering document requests, retrieval hits, out-of-scope questions that should be refused, faculty lookups, tables and multimodal content, and `rag/eval/conversations.yaml`, which holds follow-up conversations. After ingesting the samples, run it with:
+
+```bash
+python rag/eval/run_eval.py
+```
+
+It prints PASS or FAIL for each case. The question checks depend on which LLM provider answers, so results can differ between runs and keys.
+
+## Status and limitations
+
+The library works end to end through the CLI, and it has no unit test suite or CI yet. The evaluation harness is the only automated check, and it is run by hand. The faculty and table extractors rely on the layout of the sample documents, so other document formats may need changes to the header settings in `rag/config.py`. PyMuPDF is AGPL-licensed, which matters if the library is reused elsewhere.
+
+## Credits
+
+Written by Abhyuday Gupta.
